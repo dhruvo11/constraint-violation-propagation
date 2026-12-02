@@ -74,7 +74,8 @@ MORE = [
     ]),
     ("cord", "Real receipt photos (CORD)", [
         dict(id="cord-7-T2", kind="cord", k=7, category="T2", title="Receipt #7: a smooth edit"),
-        dict(id="cord-14-genuine", kind="cord", k=14, category="genuine", title="Receipt #14: genuine"),
+        # (receipt #14 is a false alarm here: its CORD labels do not count a coupon as payment)
+        dict(id="cord-2-genuine", kind="cord", k=2, category="genuine", title="Receipt #2: genuine"),
         dict(id="cord-20-T1", kind="cord", k=20, category="T1", title="Receipt #20: an obvious edit"),
         dict(id="cord-11-T3", kind="cord", k=11, category="T3", title="Receipt #11: totals fixed too"),
     ]),

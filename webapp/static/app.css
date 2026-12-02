@@ -287,3 +287,16 @@ details.tech dt { color: var(--muted); } details.tech dd { margin: 0; }
   .views { order: 3; width: 100%; overflow-x: auto; margin: 0; }
 }
 .tile .big small { display: block; margin-top: 2px; }
+
+/* light / dark switch (the header button); without a choice the page follows the system */
+:root[data-theme="dark"] {
+  --bg: #0f1115; --card: #171a21; --ink: #eef0f4; --ink2: #c9ced8; --muted: #9aa2b1; --line: #2a2f3a;
+  --soft: #1e222b; --accent: #5b8cff; --accent-ink: #0b1020; --accent-soft: #1b2540;
+  --red: #ff6b6b; --red-soft: #3a1c1f; --green: #3ccf8e; --green-soft: #15302a; --amber: #f2b33d;
+  --amber-soft: #3a2f16; --grey: #9aa2b1; --grey-soft: #23272f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+.theme-btn { margin-left: 8px; color: var(--ink2); }
+button.icon.theme-btn svg circle { fill: none; stroke: currentColor; stroke-width: 1.8; }
+button.icon.theme-btn svg .half { fill: currentColor; stroke: none; }

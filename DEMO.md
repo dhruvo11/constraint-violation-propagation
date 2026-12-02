@@ -1,129 +1,129 @@
-# Demo guide (10 minutes)
+# Demo guide for the jury
 
-## Start it
+**One-line pitch.** Generative inpainting removes the pixel traces that forensic detectors look
+for, but it does not know the document's arithmetic. CVP uses the rules a forged value breaks to
+shrink the list of suspect fields, then uses even weak visual evidence to pick the edited field.
 
-Double-click **Start CVP.command** in the project folder. A Terminal window opens, the
-models load (about 15 s) and the app opens in your browser by itself. Keep that window open
-while presenting; close it to stop. Each analysis takes under a second.
+Every expected answer below was checked on the web app on 2 December 2026.
 
-## What is on screen
+## Before your slot
 
-- **Left:** the document type, document seed, forgery type, field to edit, and a list of
-  ready-made scenarios. Click a scenario row, then **Forge and analyse**.
-- **Middle:** the document as received, and the CVP evidence:
-  - red heat: visual tamper evidence;
-  - orange boxes: the candidate fields the constraint branch nominated;
-  - thin orange boxes: other fields that would break exactly the same rules;
-  - dark-red box: the field CVP blames;
-  - green boxes: ground truth.
-- **Right / below:** the verdict, the constraint table (which arithmetic or logical rule broke,
-  with residuals), what the OCR read, and the class posterior p(K).
+- **Start it 5 minutes early.** Double-click **Start CVP.command** in the project folder. The page
+  opens in a few seconds. The models are loaded after about 40 s (the status pill at the top right
+  turns green, "Ready"), and all 28 examples are computed about a minute later; from then on every
+  example opens instantly. Keep the Terminal window open; to restart, close it and double-click
+  again.
+- **On a projector, switch to the light theme** with the half-circle button at the top right. The
+  choice is remembered.
+- **No internet is needed.** Only the "How it works" page loads its fonts from Google; offline it
+  uses the system fonts.
+- **Files to upload live:** `samples/` (our six templates, see `samples/README.md`) and
+  `data/demo-uploads/` (receipt photos, see its `README.txt`, which lists what each one shows).
+- **Split it between you.** The rubric marks team coordination: for example, one of you runs the
+  guided tour and the other the live forge, the upload and the results.
 
-The scenarios were picked to show one mechanism each; the **Results** tab has the measured
-rates over 1,500 test documents per type.
+## Reading a result (what to point at)
 
-## Suggested order
+- **Verdict card:** the decision, the edited field and one sentence of reasons. For a document we
+  forged, or one from AIForge-Doc, the **answer key** says whether CVP was right.
+- **The document**, with layers you can switch on and off: the **heatmap** (red: edit traces),
+  **suspects** (orange: the fields the broken rules fit), **blamed** (red box), **answer key**
+  (green dashes: what was really edited) and **all fields**. Hover a box to see what was read
+  there; click the image to enlarge it.
+- **How CVP decided:** five steps: read, check the rules, shortlist the suspects, look at the
+  pixels, decide.
+- **The document's rules:** every rule with its numbers, e.g. "69 + 59 + 77 + 32 + 91 = 328; the
+  total says 311".
+- **What CVP read:** every field, its edit traces and its role. For a receipt photo you can type a
+  corrected value and re-check the rules.
+- **Technical details:** the probability of tampering, the signature class and the visual model.
 
-### Transcript: the core idea
+## The 5-minute demo (it covers every feature)
 
-1. **Seed 2, T2 blended, Subject mark 3** (the headline case). An inpainting-style edit that
-   looks clean. Only `c1` (sum of marks = Total) breaks, so constraint reasoning knows *a mark*
-   was changed but not *which* (all five marks are orange: Proposition 1). The heatmap ranks the
-   five candidates and picks mark 3. Point out that neither branch alone can do this.
-2. **Seed 3, T1 crude, Subject mark 2.** A conventional edit with a different font and a flat
-   fill. The visual branch lights it up directly; constraints agree.
-3. **Seed 5, T2 blended, Total.** The total enters `c1` and `c2`, a signature no other field
-   has, so the constraint branch attributes it alone (singleton class).
-4. **Seed 4, T3 coherent.** The forger changed the date of issue to another valid date, so
-   every constraint holds and the decision rests on the visual branch alone. It catches the
-   crude rendering and blames the date.
-5. **Seed 8, T4 complete.** Coherent *and* blended: the hardest case, outside either
-   branch's guarantee. Here CVP misses it (P = 0.94, just under the 0.95 threshold), although
-   the heatmap's top field is the edited date. Say plainly that a T4 edit is caught only
-   when the visual branch sees it (45% of them on the test set).
-6. **Seed 9, genuine.** All constraints hold, there is no heat, and the verdict is GENUINE.
+### 1. Guided tour, about 2.5 minutes
 
-### GST invoice: line items, taxes and the amount in words
+Click **Guided tour**, then **Next** after each step. One sentence per step:
 
-7. **Seed 3, T2 blended, Quantity, line 2.** Only `c_ln2` (quantity x rate = amount, line 2)
-   breaks. Quantity and rate enter that rule symmetrically, so the rules cannot say which of
-   the two changed (both orange: a Proposition 1 class of two); the heatmap picks the quantity.
-8. **Seed 4, T2 blended, Total.** The total no longer equals taxable value + taxes (`c_tot`)
-   or the amount in words (`c_wd`). No other field breaks that pair, so the rules alone name
-   the total.
-9. **Seed 5, T3 coherent.** The forger raised the rate on line 2 and recomputed the amount,
-   taxable value, IGST, total and amount in words: all 19 rules hold. The crude re-rendering
-   gives it away; CVP flags it and blames the line-2 amount, one of the six edited fields.
+1. **A genuine mark sheet.** All 10 rules hold and the heatmap is dark: looks genuine.
+2. **A clumsy edit** (subject mark 2 pasted over). The sum breaks *and* the heatmap lights up the
+   pasted number: both kinds of evidence agree.
+3. **A smooth, AI-style edit** (subject mark 3: 60 → 77). The sum still breaks, but it fits all
+   five marks equally; no rule can say which one changed (Proposition 1). The faint heat picks
+   mark 3.
+4. **When the rules can't decide** (shop receipt, the change). "Change = cash − total" breaks, and
+   it fits the cash and the change equally; the image and the learned prior pick the change.
+5. **A real receipt photo** (CORD #2, change 72,000 → 92,000). 100,000 − 28,000 should be 72,000,
+   so the cash or the change was edited; the heatmap is much warmer on the change.
+6. **A real AI forgery** (GPT-Image-2 rewrote the subtotal: 194,000 → 109,293). The heatmap is
+   empty: the image model is at chance on these. But two rules break, and only the subtotal fits
+   both. This is the project in one slide.
+7. **The limit** (a date changed and every rule kept). The heat on the date is 0.98, but the
+   overall visual score (0.94) stays just below the alarm (0.95): missed. Say it plainly: an edit
+   that breaks no rule is only as visible as its pixels.
 
-### Shop receipt: cash, change and a shared signature
+### 2. Forge one live, about 1 minute
 
-10. **Seed 4, T2 blended, Change.** Only `c_chg` (change = cash - total) breaks. Editing the
-    change or the cash leaves exactly this pattern, so the rules cannot separate the two (the
-    cash line gets a thin orange box: a shared signature, not a Proposition 1 class). The
-    heatmap decides for the change.
-11. **Seed 5, T1 crude, Total.** The total breaks `c_tot` (subtotal + taxes) and `c_chg`
-    (cash - total = change): a pattern only the total has.
+Click **Analyse → Forge one** and let the examiner choose. A good default:
+**GST tax invoice, number 3, Smooth AI-style edit, Quantity, line 2** → *Tampered, Quantity,
+line 2*. Quantity × rate = amount breaks; it fits the quantity and the rate equally, and the
+heatmap picks the quantity. Any document, number, kind and field works; the answer key then says
+whether CVP was right.
 
-### Certificate: grade bands, and a name no rule reads
+### 3. Upload, about 1 minute
 
-12. **Seed 6, T2 blended, Grade.** Only `c_bnd` (the grade matches the score's band) breaks.
-    A grade edit and a score edit within the valid range leave the same pattern. Here the
-    constraint branch even leans to the score (orange box), but the heatmap finds the edit on
-    the grade (thin orange, then red): visual evidence overrules a guess the rules cannot
-    support.
-13. **Seed 8, T4 complete.** The recipient's name was replaced. No rule reads a name, so
-    every rule holds; the visual branch still catches the blended edit and names the field.
-    Say plainly that unconstrained fields such as names rest on the visual branch alone.
+- **A receipt photo:** Upload → drop `data/demo-uploads/gst_receipt_total_edited.png` → "A receipt
+  or bill" → Analyse → *Tampered, Total* (₹473.56 → ₹663.56). Scroll to **Every printed row, as
+  read**: each printed row was classified as an item or a bill line (subtotal, CGST, SGST, total,
+  cash, change). That is the text-understanding step.
+- **Correct a misreading:** in **What CVP read**, type `473.56` as the Total and press
+  **Re-check** → *No sign of tampering*. The decision follows the arithmetic.
+- **A template:** `samples/1_marksheet_forged_mark3.png` with "One of our templates → Academic
+  transcript" → *Tampered, Subject mark 3*.
 
-### Passport: the printed page against its machine-readable zone
+### 4. Results, about 30 seconds
 
-14. **Seed 6, T2 blended, Date of birth.** Only `c_dob` breaks: the printed date of birth no
-    longer matches its copy in the MRZ. A forger who changed the MRZ copy instead (and
-    recomputed its check digits) would leave exactly the same pattern, so both are suspects
-    (MRZ line 2 gets a thin orange box); the heatmap finds the edit in the printed date.
-15. **Seed 7, T1 crude, MRZ line 2.** This time the sex letter inside the MRZ was changed:
-    `c_sex` breaks (printed sex against the MRZ). The same two-sided ambiguity, and the visual
-    branch places the edit in the MRZ, not the printed field.
+Click **Results**: synthetic documents, attribution 87.6–92.4% (the visual model alone:
+81.0–89.7%); real CORD photos, AUC 0.546 → 0.746; GPT-Image-2 forgeries, the rules reach AUC 0.846
+where the image model is at 0.499 (a coin flip); the experimental reader, 6% false alarms on
+genuine photos. The figures are below the tiles.
 
-### Student ID card
+**3 minutes only?** Tour steps 3, 6 and 7, then one upload. **8 minutes?** Add two scenarios from
+the table below and the examples list on the left.
 
-16. **Seed 7, T2 blended, Valid upto.** Only `c_vld` breaks: validity must be 31 July of the
-    batch's final year. The batch enters the same rule, and the signature analysis cannot rule
-    out a batch edit that breaks it alone, so the batch stays a suspect (thin orange box); the
-    heatmap picks the validity date.
-17. **Seed 9, genuine.** Every rule holds and there is no heat: GENUINE.
+## More scenarios (Analyse → Forge one)
 
-### Real receipt tab: a real photographed receipt (CORD v2 test set)
+| Document | No. | Kind | Field | The app says | What it shows |
+|---|---|---|---|---|---|
+| Academic transcript | 5 | Smooth AI-style edit | Total | Tampered, Total | the total enters two rules, a pattern no other field has: the rules alone name it |
+| Academic transcript | 4 | Obvious edit, totals fixed too | – | Tampered, Date of issue | every rule holds; the visual branch catches the pasted date |
+| Academic transcript | 8 | Smooth edit, totals fixed too | – | Looks genuine (missed) | the limit of step 7 |
+| GST tax invoice | 4 | Smooth AI-style edit | Total | Tampered, Total | the total no longer equals taxable value + taxes, or the amount in words |
+| GST tax invoice | 5 | Obvious edit, totals fixed too | – | Tampered, Amount, line 2 | six fields edited and all 19 rules kept; the crude patches give it away |
+| Shop receipt | 5 | Obvious edit (pasted text) | Total | Tampered, Total | the total breaks two rules at once |
+| Certificate of completion | 6 | Smooth AI-style edit | Grade | Tampered, Grade | the grade/score band rule fits the grade and the score; the heat picks the grade |
+| Certificate of completion | 8 | Smooth edit, totals fixed too | – | Tampered, Holder's name | no rule reads a name; the visual branch alone catches it |
+| Passport | 6 | Smooth AI-style edit | Date of birth | Tampered, Date of birth | the printed date against its copy in the machine-readable zone |
+| Passport | 7 | Obvious edit (pasted text) | MRZ line 2 | Tampered, MRZ line 2 | the sex letter inside the machine-readable zone |
+| Student ID card | 7 | Smooth AI-style edit | Valid upto | Tampered, Valid upto | validity must be 31 July of the final year: the batch or the validity; the heat picks the validity |
+| Student ID card | 9 | Genuine | – | Looks genuine | |
+| Real receipt photo (CORD) | 1 | Obvious edit (pasted text) | Price, item 2 | Tampered, Price, item 2 | the items must add up to the total: four suspects on a real receipt; the heat finds the patch |
+| Real receipt photo (CORD) | 1 | Smooth AI-style edit | Price, item 2 | Tampered, but blames the Total | flagged, but no heat, so CVP guesses among four suspects: why the image is needed |
+| Real receipt photo (CORD) | 5 | Smooth AI-style edit | Any field | Tampered, Total | no heat; the total no longer matches the items or the cash |
+| Real receipt photo (CORD) | 1 | Obvious edit, totals fixed too | – | Tampered, Price, item 1 | every rule holds; the crude patches give it away |
+| Real receipt photo (CORD) | 1 | Smooth edit, totals fixed too | – | Looks genuine (missed) | the open problem |
+| Real receipt photo (CORD) | 2 | Genuine | – | Looks genuine | |
 
-Here CVP reads a real photo with a real OCR (docTR), checks that receipt's own arithmetic,
-and runs a visual branch fine-tuned on real photos with crude edits only, so blended edits
-are as unseen as an attacker's new tool. The first analysis loads the models (about 12 s).
+## Limits to state plainly if asked
 
-18. **Receipt 1, genuine.** Three items, total, cash: every rule holds and there is no
-    heat. GENUINE.
-19. **Receipt 1, T1 crude, Price, item 2.** Only "items add up to the total" breaks. The
-    receipt prints no unit prices, so the three item prices and the total fit equally (a
-    Proposition 1 class on a real receipt, four orange boxes); the heatmap finds the patch
-    on item 2.
-20. **The same, T2 blended.** The receipt is still flagged (the sum breaks), but the
-    heatmap sees nothing, so CVP can only guess among the four suspects, and misses. This
-    is the paper's point in one click: the rules know something is wrong, and only visual
-    evidence can say which of the fields it was.
-21. **Receipt 5, T2 blended, random field (the total).** No heat at all, yet the total no
-    longer matches the items or the cash: the rules alone name it.
-22. **Receipt 1, T3 coherent crude.** The forger fixed the total and the cash, so every
-    rule holds; the visual branch catches the crude patches.
-23. **Receipt 1, T4 coherent blended.** Every rule holds and there is no heat: missed.
-    Say plainly that this is the open problem (13% of such forgeries caught on the test
-    set).
-
-### Results tab
-
-Pick a document type to see its numbers and charts; the last two charts compare every type
-and show one page of each.
-
-## One-line pitch
-
-Generative inpainting removes the pixel traces forensic detectors look for, but it does not
-know the document's arithmetic. CVP uses the violated constraints to shrink the suspect set,
-then uses even weak visual evidence to pick the edited field within it.
+- **Ties the rules cannot break.** When one rule fits two fields (cash or change, quantity or
+  rate), only the image can choose, and it can choose wrong:
+  `data/demo-uploads/limit_cord14_change_edited_blames_cash.jpg` is caught but blamed on the cash.
+- **Genuine receipts that break a rule.** 6.7% of genuine CORD receipts break a rule on their true
+  values. Receipt #14 (Forge one → Real receipt photo, 14, Genuine) raises a false alarm because
+  its labels do not count a 100,000 coupon as payment; the experimental reader counts it and passes
+  the same photo (`data/demo-uploads/cord14_genuine.jpg`).
+- **Fields no rule reads.** Names and item codes rest on the image alone: the example "GPT-Image-2
+  rewrote an item code" is missed.
+- **The experimental reader** (any receipt photo, no labels) is measured on 100 CORD photos: 6%
+  false alarms, 12% warnings, 15% where no rule can be checked, and it flags 54% of smooth
+  single-field edits.

@@ -18,8 +18,23 @@ async function api(url, body, isForm) {
 }
 
 const state = { catalog: null, tour: [], tourAt: 0, ready: false };
-// ?theme=light forces the light theme (screenshots for print); otherwise the system's choice
-if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";
+// light / dark: index.html applies ?theme= or the saved choice before the page draws; the header
+// button switches and remembers it on this computer (a projector often shows light pages better)
+function currentTheme() {
+  const t = document.documentElement.dataset.theme;
+  return t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+function syncExplainer() {  // the "How it works" page follows the same choice
+  try { const f = $(".explainer"); if (f && f.contentDocument) f.contentDocument.documentElement.dataset.theme = currentTheme(); }
+  catch (e) { /* not loaded yet */ }
+}
+$("#theme-btn").addEventListener("click", () => {
+  const t = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("cvp-theme", t); } catch (e) { /* private window: not remembered */ }
+  syncExplainer();
+});
+$(".explainer").addEventListener("load", syncExplainer);
 
 /* ---------------------------------------------------------------- views */
 function route() {
@@ -447,7 +462,7 @@ function setupUpload(cat) {
     const fd = new FormData();
     fd.append("file", file.files[0]);
     const k = $("input[name=kind]:checked").value;
-    fd.append("kind", k === "template" ? $("#u-type").value : "receipt");
+    fd.append("kind", k === "template" ? $("#u-type").value : "photo");  // "receipt" is the shop-receipt template
     runInto($("#result"), () => api("/api/upload", fd, true));
   });
 }

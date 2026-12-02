@@ -1,9 +1,12 @@
 """The web app: its plain-English explanations (webapp/explain.py) and its API (webapp/server.py)."""
+import base64
 import os
+import shutil
+import subprocess
 
 import pytest
 
-from cvp import pipeline
+from cvp import paths, pipeline
 from webapp import explain
 
 LABELS = {"cash": "Cash", "change": "Change", "total": "Total", "m1": "Mark 1", "m2": "Mark 2"}
@@ -77,7 +80,7 @@ def test_the_page_and_the_catalogue(client):
 
 def test_bad_requests_are_refused(client, monkeypatch):
     assert client.post("/api/upload", files={"file": ("x.png", b"not an image", "image/png")},
-                       data={"kind": "receipt"}).status_code == 400
+                       data={"kind": "photo"}).status_code == 400
     assert client.post("/api/forge", json={"doctype": "nope", "seed": 1, "category": "T2"}).status_code == 400
     assert client.post("/api/forge", json={"doctype": "transcript", "seed": 1, "category": "T9"}).status_code == 400
     assert client.post("/api/sample/no-such-example").status_code == 404
@@ -101,7 +104,7 @@ def test_bad_requests_are_refused(client, monkeypatch):
 
 
 @pytest.mark.skipif(not os.path.exists(pipeline.heads_path("transcript")), reason="needs the trained models")
-def test_a_forged_mark_sheet_end_to_end(client):
+def test_forging_and_uploading_end_to_end(client, tmp_path):
     r = client.post("/api/forge", json={"doctype": "transcript", "seed": 2, "category": "T2", "field": "m3"}).json()
     assert r["verdict"]["status"] == "tampered" and r["verdict"]["blamed"] == "Subject mark 3"
     assert r["truth"]["verdict"] == "right" and r["image"]["src"].startswith("data:image/png")
@@ -109,3 +112,21 @@ def test_a_forged_mark_sheet_end_to_end(client):
     assert broken and broken[0]["detail"].endswith("the total says 311")
     assert {f["name"] for f in r["fields"] if f["role"] in ("suspect", "suspect-weak", "blamed")} == \
         {"m1", "m2", "m3", "m4", "m5"}
+    # the page sends field null for a genuine document, the coherent kinds and "any field"
+    g = client.post("/api/forge", json={"doctype": "transcript", "seed": 9, "category": "genuine", "field": None})
+    assert g.status_code == 200 and g.json()["verdict"]["status"] == "genuine"
+    assert client.post("/api/forge", json={"doctype": "transcript", "seed": 8, "category": "T4", "field": None}).status_code == 200
+    # an upload of our shop-receipt template goes to that template's models, not to the photo reader
+    sample = os.path.join(paths.BASE, "samples", "5_receipt_forged_change.png")
+    if os.path.exists(sample) and os.path.exists(pipeline.heads_path("receipt")):
+        with open(sample, "rb") as f:
+            u = client.post("/api/upload", files={"file": ("5.png", f, "image/png")}, data={"kind": "receipt"}).json()
+        assert u["mode"] == "synthetic" and u["verdict"]["blamed"] == "Change"
+    # an iPhone photo (HEIC) is read through macOS's own converter
+    if shutil.which("sips"):
+        png, heic = tmp_path / "m.png", tmp_path / "m.heic"
+        png.write_bytes(base64.b64decode(r["image"]["src"].split(",", 1)[1]))
+        subprocess.run(["sips", "-s", "format", "heic", str(png), "--out", str(heic)], check=True, capture_output=True)
+        with open(heic, "rb") as f:
+            u = client.post("/api/upload", files={"file": ("m.heic", f, "image/heic")}, data={"kind": "transcript"})
+        assert u.status_code == 200 and u.json()["verdict"]["status"] == "tampered"

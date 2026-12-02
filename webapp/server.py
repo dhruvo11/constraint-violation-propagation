@@ -8,6 +8,10 @@ when the server starts, then the guided tour is computed so that it opens instan
 import io
 import json
 import os
+import re
+import shutil
+import subprocess
+import tempfile
 import threading
 from contextlib import asynccontextmanager
 
@@ -141,7 +145,8 @@ def run_sample(sid: str):
 
 
 @app.post("/api/forge")
-def forge(doctype: str = Body(...), seed: int = Body(0), category: str = Body("T2"), field: str = Body(None)):
+def forge(doctype: str = Body(...), seed: int = Body(0), category: str = Body("T2"), field: str | None = Body(None)):
+    # field is null for a genuine document, the coherent kinds (T3, T4) and "any field"
     if category not in CATEGORY_LABELS:
         raise HTTPException(400, "Unknown kind of forgery.")
     field = field or None
@@ -152,20 +157,44 @@ def forge(doctype: str = Body(...), seed: int = Body(0), category: str = Body("T
     return _run(ENGINE.forge_synthetic, doctype, seed, category, field)
 
 
+def _open_image(data, filename=None):
+    """The upload as an RGB image, or None. Pillow reads JPEG, PNG and the like; other formats, such
+    as iPhone photos (HEIC), go through macOS's own image converter, sips, when it is there."""
+    try:
+        return ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")  # phones store rotation in EXIF
+    except Exception:
+        pass
+    if not shutil.which("sips"):
+        return None
+    ext = os.path.splitext(filename or "")[1].lower()
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "upload" + (ext if re.fullmatch(r"\.[a-z0-9]{1,5}", ext) else ""))
+        dst = os.path.join(d, "upload.jpg")
+        with open(src, "wb") as f:
+            f.write(data)
+        r = subprocess.run(["sips", "-s", "format", "jpeg", src, "--out", dst], capture_output=True, timeout=60)
+        if r.returncode != 0 or not os.path.exists(dst):
+            return None
+        try:
+            return ImageOps.exif_transpose(Image.open(dst)).convert("RGB")
+        except Exception:
+            return None
+
+
 @app.post("/api/upload")
-async def upload(file: UploadFile = File(...), kind: str = Form("receipt")):
+async def upload(file: UploadFile = File(...), kind: str = Form("photo")):
+    """kind: "photo" for any receipt photo (the experimental reader), or a template's name
+    ("transcript", "receipt" for our shop receipt, ...) for the trained models of that template."""
     data = await file.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "That file is larger than 20 MB.")
-    try:
-        im = Image.open(io.BytesIO(data))
-        im = ImageOps.exif_transpose(im).convert("RGB")  # phone photos carry their rotation in EXIF
-    except Exception:
-        raise HTTPException(400, "That file is not an image this app can open. Use a JPEG or PNG "
-                                 "(iPhone HEIC photos: export them as JPEG first).")
+    im = await _in_thread(lambda: _open_image(data, file.filename))
+    if im is None:
+        raise HTTPException(400, "That file is not an image this app can open. Use a JPEG, PNG or an "
+                                 "iPhone (HEIC) photo.")
     arr = np.asarray(im)
     name = os.path.basename(file.filename or "upload")
-    if kind == "receipt":
+    if kind == "photo":
         return await _in_thread(lambda: _run(ENGINE.analyse_receipt, arr, title=name))
     if kind not in doctypes.names():
         raise HTTPException(400, "Unknown document type.")
